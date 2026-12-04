@@ -9,6 +9,22 @@
     <title>Merry Christmas</title>
     <script type="module" crossorigin src="./assets/index-Cg_oghAg.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-auIkoduB.css">
+    <style>
+      /* 手指光标放大，捏合时高亮，方便看清正在抓哪一张照片 */
+      .hand-cursor {
+        width: 48px;
+        height: 48px;
+        border-width: 3px;
+        background: radial-gradient(circle, rgba(255, 216, 138, 0.22) 0%, rgba(255, 216, 138, 0) 70%);
+      }
+      .hand-cursor[data-pinch="true"] {
+        width: 62px;
+        height: 62px;
+        border-color: #ff8891;
+        background: radial-gradient(circle, rgba(255, 117, 129, 0.32) 0%, rgba(255, 117, 129, 0) 70%);
+        box-shadow: 0 0 26px rgba(255, 71, 90, 0.7);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
@@ -121,6 +137,66 @@
             if (/跳过|进入/.test(bs[i].textContent || '')) { bs[i].click(); done = true; clearInterval(t); return; }
           }
         }, 250);
+      })();
+    </script>
+    <script>
+      // 存图分享：把当前画面导成图片，长按即可保存/转发给朋友（不依赖后端）
+      (function () {
+        var btn = null, box = null;
+        function build() {
+          if (document.getElementById('__save_shot')) return;
+          btn = document.createElement('button');
+          btn.id = '__save_shot';
+          btn.type = 'button';
+          btn.textContent = '存图';
+          btn.style.cssText =
+            'position:fixed;z-index:9998;left:max(12px,env(safe-area-inset-left));' +
+            'bottom:calc(96px + env(safe-area-inset-bottom));padding:10px 15px;border-radius:999px;' +
+            'border:1px solid rgba(247,187,100,.55);background:rgba(6,17,28,.74);color:#f7e7c6;' +
+            'font:13px/1 system-ui,-apple-system,"Microsoft YaHei";backdrop-filter:blur(8px);' +
+            'box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:pointer';
+          btn.onclick = shot;
+          document.body.appendChild(btn);
+          if (/[?&]shot=1/.test(location.search)) setTimeout(shot, 3200);
+        }
+        function shot() {
+          var c = document.querySelector('canvas[role="img"]');
+          if (!c) { alert('画面还没准备好，等一秒再点一次'); return; }
+          var url = '';
+          try { url = c.toDataURL('image/png'); } catch (e) {}
+          if (!url || url.length < 5000) { alert('这次没抓到画面，请再点一次'); return; }
+          show(url);
+        }
+        function show(url) {
+          if (box && box.parentNode) box.parentNode.removeChild(box);
+          box = document.createElement('div');
+          box.style.cssText =
+            'position:fixed;inset:0;z-index:10000;background:rgba(3,9,15,.94);display:flex;' +
+            'flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px';
+          var img = document.createElement('img');
+          img.src = url;
+          img.style.cssText = 'max-width:94vw;max-height:68vh;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6)';
+          var tip = document.createElement('p');
+          tip.textContent = '长按图片 → 保存 / 发送给朋友';
+          tip.style.cssText = 'color:#f7e7c6;font:14px/1.6 system-ui,-apple-system,"Microsoft YaHei";margin:0;text-align:center';
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:10px';
+          var a = document.createElement('a');
+          a.href = url; a.download = 'merry-christmas.png'; a.textContent = '保存到相册';
+          a.style.cssText = 'padding:12px 20px;border-radius:999px;background:#f7bb64;color:#1a1207;' +
+            'text-decoration:none;font:600 14px/1 system-ui,-apple-system,"Microsoft YaHei"';
+          var close = document.createElement('button');
+          close.type = 'button'; close.textContent = '关闭';
+          close.style.cssText = 'padding:12px 20px;border-radius:999px;background:transparent;color:#f7e7c6;' +
+            'border:1px solid rgba(247,187,100,.5);font:14px/1 system-ui,-apple-system,"Microsoft YaHei"';
+          close.onclick = function () { if (box && box.parentNode) box.parentNode.removeChild(box); box = null; };
+          row.appendChild(a); row.appendChild(close);
+          box.appendChild(img); box.appendChild(tip); box.appendChild(row);
+          document.body.appendChild(box);
+        }
+        if (document.readyState !== 'loading') build();
+        else document.addEventListener('DOMContentLoaded', build);
+        setTimeout(build, 1500);
       })();
     </script>
     <script>
